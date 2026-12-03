@@ -1,0 +1,102 @@
+name: Build Keqing Night Clock module
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'scripts/**'
+      - 'stock/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Android build tools (apksigner, zipalign)
+        run: |
+          CMDLINE_DIR="$HOME/android-cmdline"
+          curl -sSL -o cmdtools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          mkdir -p "$CMDLINE_DIR"
+          unzip -q cmdtools.zip -d "$CMDLINE_DIR"
+          yes | "$CMDLINE_DIR/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "build-tools;34.0.0" > /dev/null || true
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
+
+      - name: Fetch stock overlay APK (from rescue asset or repo)
+        run: |
+          mkdir -p stock
+          if [ -f stock/PUIThemeKeqingClock.apk ]; then
+            echo "stock APK present in repo"
+          else
+            echo "ERROR: stock/PUIThemeKeqingClock.apk missing. Commit it (it is device firmware, ~440KB)."
+            exit 1
+          fi
+
+      - name: Build night overlay (arsc surgery + rename)
+        run: |
+          python scripts/build_night_overlay.py stock/PUIThemeKeqingClock.apk
+
+      - name: Sign overlay (v1+v2, self-generated key)
+        run: |
+          KS="$PWD/night_sign.jks"
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -v -keystore "$KS" -alias nightkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass keqingnight -keypass keqingnight \
+              -dname "CN=Keqing Night Clock, O=NazarItalia, C=CN"
+          fi
+          "$BUILD_TOOLS/zipalign" -f 4 out/overlay_night_unsigned.apk out/overlay_night_aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-pass pass:keqingnight \
+            --key-pass pass:keqingnight --v1-signing-enabled true --v2-signing-enabled true \
+            --out out/overlay_night_signed.apk out/overlay_night_aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs out/overlay_night_signed.apk
+
+      - name: Package Kitsune module
+        run: |
+          python scripts/package_module.py out/overlay_night_signed.apk
+
+      - name: Smoke test module zip
+        run: |
+          python - <<'EOF'
+          import zipfile
+          z = zipfile.ZipFile('out/keqing_night_clock_v1.0.0.zip')
+          names = z.namelist()
+          for required in ('module.prop','service.sh','META-INF/com/google/android/update-binary','overlay/PUIThemeKeqingNight.apk'):
+              assert required in names, f'missing {required}'
+          # service.sh syntax check via dash if present
+          print('module zip OK:', names)
+          EOF
+          bash -n <(unzip -p out/keqing_night_clock_v1.0.0.zip service.sh) && echo "service.sh syntax OK"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: keqing-night-clock-${{ github.run_number }}
+          path: |
+            out/overlay_night_signed.apk
+            out/keqing_night_clock_v1.0.0.zip
+
+      - name: Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/overlay_night_signed.apk
+            out/keqing_night_clock_v1.0.0.zip
