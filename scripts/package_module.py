@@ -73,7 +73,7 @@ module_prop = f'''id={MODULE_ID}
 name=Keqing Night Clock (刻晴夜间时钟)
 version=v{VERSION}
 versionCode={VERSION.replace('.', '')}
-author=NazarItalia (AI-assisted build)
+author=SadEggs (AI pipeline: GLM-5.3-Flash)
 description=Restores Keqing themed clock-widget digits in dark mode. Systemless overlay mount; disable module to revert. AI-generated build pipeline.
 updateJson=
 '''

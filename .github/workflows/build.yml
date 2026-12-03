@@ -60,7 +60,7 @@ jobs:
             keytool -genkeypair -v -keystore "$KS" -alias nightkey \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass keqingnight -keypass keqingnight \
-              -dname "CN=Keqing Night Clock, O=NazarItalia, C=CN"
+              -dname "CN=Keqing Night Clock, O=SadEggs, C=CN"
           fi
           "$BUILD_TOOLS/zipalign" -f 4 out/overlay_night_unsigned.apk out/overlay_night_aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-pass pass:keqingnight \

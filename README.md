@@ -98,6 +98,6 @@ MIT License — see [LICENSE](LICENSE)
 
 ## Credits / 署名
 
-- Author / 作者：**NazarItalia**
-- AI build pipeline / AI 构建流水线：GLM-5.3-Flash (DeepSeek harness)
+- Author / 作者：**SadEggs**
+- AI build pipeline / AI 构建流水线：GLM-5.3-Flash (DeepSeek harness) — all analysis, arsc surgery and CI authored by the AI, reviewed by SadEggs
 - Root framework compatibility: Magisk / KernelSU / Kitsune
