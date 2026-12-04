@@ -1,5 +1,9 @@
 # Keqing Night Clock（刻晴夜间时钟）
 
+> **EN** · Restores the Genshin Keqing-edition clock-widget digits in ColorOS **dark mode** — systemless Magisk/Kitsune module for OnePlus Ace 3 Keqing Edition (PJE110), plus an experimental **no-root** runtime-overlay variant (untested, may not work on your firmware).
+>
+> **中文** · 修复一加 Ace 3 刻晴定制版在**深色模式下时钟小部件数字丢失**的问题——root 方案为 systemless 模块（已实测有效）；另提供**无 root** 运行时 overlay 测试版（未实机验证，你的固件上不一定生效）。
+
 [English](#english) | [中文说明](#中文说明)
 
 ---
@@ -56,6 +60,10 @@ Other devices with the same `PuiTheme` clock overlay may work but are untested.
 5. Enable dark mode — the desktop clock widget now keeps the Keqing digits
 
 **No-root route (experimental) / 无 root 路线（实验性）：**
+
+> ⚠️ **TEST BUILD — may not work on your firmware.** Verified only on PJE110 + ColorOS 14.0.0.810 via the *root* module. The runtime variant depends on ColorOS's OverlayManagerService policy and the target app's `<overlayable>` whitelist; if the platform rejects user overlays, the enable command fails harmlessly. Real-device results needed — feedback welcome!
+>
+> ⚠️ **测试版——不一定有效果。** 仅 root 模块在 PJE110 + ColorOS 14.0.0.810 上实机验证过。运行时变体依赖 ColorOS OverlayManagerService 策略和目标应用的 `<overlayable>` 白名单；若系统拒绝用户 overlay，enable 命令会无害地失败。急需实机反馈！
 
 Requires only USB debugging (adb). The same night-enabled overlay is packaged as a
 **runtime RRO** — a normal installable APK that the system OverlayManager applies
@@ -176,6 +184,8 @@ CI builds everything automatically on push: [`.github/workflows/build.yml`](.git
 5. 开启深色模式 → 桌面时钟小部件保持刻晴定制数字 🎉
 
 **无 root 路线（实验性）：**
+
+> ⚠️ **测试版——不一定有效果。** 仅 root 模块在 PJE110 + ColorOS 14.0.0.810 上实机验证过。运行时变体依赖 ColorOS OverlayManagerService 策略和目标应用的 `<overlayable>` 白名单；若系统拒绝用户 overlay，enable 命令会无害地失败。急需实机反馈！
 
 只需 USB 调试（adb），不需要 root。同一个夜间 overlay 被打包成**运行时 RRO**——一个普通的可安装 APK，由系统 OverlayManagerService 在运行时把它应用到时钟 App 上。不做任何挂载，APK 就像普通侧载应用一样待在 `/data/app` 里。
 
