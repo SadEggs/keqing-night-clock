@@ -53,6 +53,10 @@ jobs:
         run: |
           python scripts/build_night_overlay.py stock/PUIThemeKeqingClock.apk
 
+      - name: Build runtime overlay variant (no-root, adb installable)
+        run: |
+          python scripts/build_runtime_overlay.py stock/PUIThemeKeqingClock.apk
+
       - name: Sign overlay (v1+v2, self-generated key)
         run: |
           KS="$PWD/night_sign.jks"
@@ -67,6 +71,15 @@ jobs:
             --key-pass pass:keqingnight --v1-signing-enabled true --v2-signing-enabled true \
             --out out/overlay_night_signed.apk out/overlay_night_aligned.apk
           "$BUILD_TOOLS/apksigner" verify --print-certs out/overlay_night_signed.apk
+
+      - name: Sign runtime overlay variant
+        run: |
+          KS="$PWD/night_sign.jks"
+          "$BUILD_TOOLS/zipalign" -f 4 out/overlay_night_runtime_unsigned.apk out/overlay_night_runtime_aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-pass pass:keqingnight \
+            --key-pass pass:keqingnight --v1-signing-enabled true --v2-signing-enabled true \
+            --out out/overlay_night_runtime_signed.apk out/overlay_night_runtime_aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs out/overlay_night_runtime_signed.apk
 
       - name: Package Kitsune module
         run: |
@@ -91,6 +104,7 @@ jobs:
           name: keqing-night-clock-${{ github.run_number }}
           path: |
             out/overlay_night_signed.apk
+            out/overlay_night_runtime_signed.apk
             out/keqing_night_clock_v1.0.0.zip
 
       - name: Release (on tag)
@@ -99,4 +113,5 @@ jobs:
         with:
           files: |
             out/overlay_night_signed.apk
+            out/overlay_night_runtime_signed.apk
             out/keqing_night_clock_v1.0.0.zip

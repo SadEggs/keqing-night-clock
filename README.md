@@ -47,17 +47,55 @@ Other devices with the same `PuiTheme` clock overlay may work but are untested.
 
 ### Install / 使用方法
 
+**Rooted route (recommended) / root 路线（推荐）：**
+
 1. **Requirements**: unlocked bootloader, root via Magisk / KernelSU / Kitsune
 2. Download `keqing_night_clock_v1.0.0.zip` from [Releases](https://github.com/SadEggs/keqing-night-clock/releases/latest)
 3. In the root manager: **Modules → Install from storage** → pick the zip
 4. **Reboot**
 5. Enable dark mode — the desktop clock widget now keeps the Keqing digits
 
-### Uninstall / 卸载
+**No-root route (experimental) / 无 root 路线（实验性）：**
+
+Requires only USB debugging (adb). The same night-enabled overlay is packaged as a
+**runtime RRO** — a normal installable APK that the system OverlayManager applies
+over the clock app at runtime. Nothing is mounted; the APK sits in `/data/app`
+like any sideloaded app.
+
+1. Download `overlay_night_runtime_signed.apk` from [Releases](https://github.com/SadEggs/keqing-night-clock/releases/latest)
+2. Connect the phone to a PC with adb, then:
+
+```bash
+adb install overlay_night_runtime_signed.apk
+adb shell cmd overlay enable --user current com.coloros.alarmclock.PuiThemeKeqingNight
+```
+
+3. Toggle dark mode off/on once.
+
+**Uninstall (no-root route):**
+
+```bash
+adb shell cmd overlay disable --user current com.coloros.alarmclock.PuiThemeKeqingNight
+adb uninstall com.coloros.alarmclock.PuiThemeKeqingNight
+```
+
+**No-root caveats / 无 root 路线的限制：**
+
+- Whether the platform accepts a user-installed overlay depends on ColorOS's
+  OverlayManagerService policy and on whether the target clock app declares an
+  `<overlayable>` resource whitelist. If it rejects, the enable command fails with
+  `SecurityException` / `OverlayNotSignedProperly` — harmless, just uninstall.
+- The overlay stays a normal user app: uninstalling removes all traces.
+- Runtime RROs do not survive in some ROMs' boot flows if the app is force-stopped;
+  simply re-run the enable command in that case.
+
+**Uninstall / 卸载 (root route)**
 
 Remove the module in the root manager and reboot. Nothing persists (module uses file-level bind mount only; zero partition writes).
 
 ### Troubleshooting / 排错
+
+**Root route / root 路线：**
 
 ```bash
 adb shell cat /data/local/tmp/keqing_night.log
@@ -66,6 +104,19 @@ adb shell cat /data/local/tmp/keqing_night.log
 - `mounted OK` — module active; if digits still wrong, toggle dark mode once
 - `mount FAILED` — kernel lacks file bind-mount support; report an issue
 - Log file missing — module service did not run; check module enabled state
+
+**No-root route / 无 root 路线：**
+
+```bash
+adb shell cmd overlay list --user current | grep PuiThemeKeqingNight
+```
+
+- Shows `[x]` — overlay enabled; toggle dark mode once if digits unchanged
+- Shows `[ ]` — overlay installed but disabled; run the enable command again
+- Package missing — install failed; check `adb install` output
+- Enable command throws `SecurityException` — ColorOS restricts user overlays on
+  this target; the no-root route is unavailable on your firmware, use the root
+  module instead
 
 ### How it works (technical)
 
@@ -116,17 +167,48 @@ CI builds everything automatically on push: [`.github/workflows/build.yml`](.git
 
 ### 安装步骤 / 使用方法
 
+**root 路线（推荐）：**
+
 1. **前提**：已解 BL，已 root（Magisk / KernelSU / Kitsune 任一）
 2. 从 [Releases](https://github.com/SadEggs/keqing-night-clock/releases/latest) 下载 `keqing_night_clock_v1.0.0.zip`
 3. 打开 root 管理器 → **模块** → **本地安装** → 选择 zip
 4. **重启手机**
 5. 开启深色模式 → 桌面时钟小部件保持刻晴定制数字 🎉
 
-### 卸载方法
+**无 root 路线（实验性）：**
+
+只需 USB 调试（adb），不需要 root。同一个夜间 overlay 被打包成**运行时 RRO**——一个普通的可安装 APK，由系统 OverlayManagerService 在运行时把它应用到时钟 App 上。不做任何挂载，APK 就像普通侧载应用一样待在 `/data/app` 里。
+
+1. 从 [Releases](https://github.com/SadEggs/keqing-night-clock/releases/latest) 下载 `overlay_night_runtime_signed.apk`
+2. 手机连电脑（adb），执行：
+
+```bash
+adb install overlay_night_runtime_signed.apk
+adb shell cmd overlay enable --user current com.coloros.alarmclock.PuiThemeKeqingNight
+```
+
+3. 深色模式开关切换一次。
+
+**无 root 卸载：**
+
+```bash
+adb shell cmd overlay disable --user current com.coloros.alarmclock.PuiThemeKeqingNight
+adb uninstall com.coloros.alarmclock.PuiThemeKeqingNight
+```
+
+**无 root 路线说明：**
+
+- 系统是否接受用户安装的 overlay，取决于 ColorOS 的 OverlayManagerService 策略以及时钟 App 是否声明了 `<overlayable>` 资源白名单。如果被拒绝，enable 命令会报 `SecurityException`——无害，直接卸载即可。
+- overlay 就是个普通用户应用：卸载即完全清除，不留痕迹。
+- 某些 ROM 的启动流程中运行时 overlay 可能失效（如 App 被强停）；重新执行一次 enable 命令即可。
+
+**root 路线卸载：**
 
 在 root 管理器里删除模块并重启即可。无任何残留（模块只做文件级 bind-mount，零分区写入）。
 
 ### 常见问题排查
+
+**root 路线：**
 
 ```bash
 adb shell cat /data/local/tmp/keqing_night.log
@@ -135,6 +217,17 @@ adb shell cat /data/local/tmp/keqing_night.log
 - 显示 `mounted OK` — 模块已生效；若数字仍不对，切换一次深色模式
 - 显示 `mount FAILED` — 内核不支持文件级 bind-mount，请提 issue
 - 日志文件不存在 — 模块 service 未运行，检查模块是否启用
+
+**无 root 路线：**
+
+```bash
+adb shell cmd overlay list --user current | grep PuiThemeKeqingNight
+```
+
+- 显示 `[x]` — overlay 已启用；数字没变就切换一次深色模式
+- 显示 `[ ]` — 已安装但未启用；重新执行 enable 命令
+- 找不到包 — 安装失败，看 `adb install` 输出
+- enable 命令报 `SecurityException` — 你的固件限制用户 overlay，无 root 路线不可用，请用 root 模块
 
 ### 技术细节
 
